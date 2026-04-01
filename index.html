@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrugMapper — A Tiny EveryCure-Style System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #f5f2eb;
+      --surface:   #fffdf8;
+      --border:    #ddd8cc;
+      --ink:       #1a1714;
+      --ink-soft:  #6b6560;
+      --accent:    #2d6a4f;
+      --accent-lt: #d8ede3;
+      --amber:     #b45309;
+      --amber-lt:  #fef3c7;
+      --blue:      #1e40af;
+      --blue-lt:   #dbeafe;
+      --score3:    #2d6a4f;
+      --score2:    #b45309;
+      --score1:    #4b5563;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 72px 24px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 40%, rgba(45,106,79,.35) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 60%, rgba(180,83,9,.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #95d5b2;
+      margin-bottom: 18px;
+      opacity: 0;
+      animation: fadeUp .6s .1s forwards;
+    }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.1;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp .6s .2s forwards;
+    }
+    .hero h1 em { font-style: italic; color: #95d5b2; }
+    .hero-desc {
+      max-width: 580px;
+      margin: 0 auto 36px;
+      font-size: 1.05rem;
+      font-weight: 300;
+      color: #c8c4bc;
+      opacity: 0;
+      animation: fadeUp .6s .35s forwards;
+    }
+    .hero-pills {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp .6s .5s forwards;
+    }
+    .pill {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: .8rem;
+      font-family: 'DM Mono', monospace;
+      color: #d6d0c8;
+    }
+
+    /* ── LAYOUT ── */
+    .page { max-width: 900px; margin: 0 auto; padding: 0 20px 80px; }
+
+    /* ── SECTION TITLES ── */
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.55rem;
+      margin-bottom: 6px;
+    }
+    .section-sub {
+      color: var(--ink-soft);
+      font-size: .92rem;
+      margin-bottom: 28px;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 56px 0;
+    }
+
+    /* ── HOW IT WORKS ── */
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .how-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 22px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: box-shadow .2s;
+    }
+    .how-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.07); }
+    .how-card.visible { animation: fadeUp .5s forwards; }
+    .how-card:nth-child(2).visible { animation-delay: .1s; }
+    .how-card:nth-child(3).visible { animation-delay: .2s; }
+    .how-card:nth-child(4).visible { animation-delay: .3s; }
+    .step-num {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .12em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .how-card h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+    .how-card p { font-size: .88rem; color: var(--ink-soft); }
+    .how-card code {
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      background: var(--accent-lt);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* ── FLOW DIAGRAM ── */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 32px 0;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .flow-node {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      text-align: center;
+      min-width: 110px;
+    }
+    .flow-node .node-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+    .flow-node .node-val {
+      font-size: .92rem;
+      font-weight: 500;
+    }
+    .flow-node.drug  { border-color: var(--accent); background: var(--accent-lt); }
+    .flow-node.target { border-color: var(--amber);  background: var(--amber-lt); }
+    .flow-node.disease { border-color: var(--blue);  background: var(--blue-lt); }
+    .flow-arrow {
+      flex-shrink: 0;
+      font-size: 1.1rem;
+      color: var(--ink-soft);
+      padding: 0 8px;
+    }
+    .flow-arrow span {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: .6rem;
+      color: var(--ink-soft);
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    /* ── DATA TABLES ── */
+    .data-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: -1px;
+    }
+    .tab-btn {
+      padding: 8px 18px;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: var(--bg);
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      cursor: pointer;
+      color: var(--ink-soft);
+      transition: background .15s, color .15s;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .tab-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 8px 8px 8px;
+      overflow: hidden;
+    }
+    .tab-panel.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      background: var(--bg);
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+    .tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: .74rem;
+      font-family: 'DM Mono', monospace;
+      margin: 2px 2px 2px 0;
+    }
+    .tag-green  { background: var(--accent-lt); color: var(--accent); }
+    .tag-amber  { background: var(--amber-lt);  color: var(--amber); }
+    .tag-blue   { background: var(--blue-lt);   color: var(--blue); }
+
+    /* ── RESULTS CARDS ── */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .filter-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-right: 4px;
+    }
+    .filter-btn {
+      padding: 5px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: .8rem;
+      cursor: pointer;
+      transition: all .15s;
+      color: var(--ink);
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .match-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      transition: box-shadow .2s, transform .2s;
+      animation: fadeUp .4s both;
+    }
+    .match-card:hover {
+      box-shadow: 0 6px 24px rgba(0,0,0,.08);
+      transform: translateY(-2px);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .drug-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+    }
+    .score-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .score-3 { background: var(--accent-lt); color: var(--accent); }
+    .score-2 { background: var(--amber-lt);  color: var(--amber); }
+    .score-1 { background: #f3f4f6;          color: var(--score1); }
+
+    .card-row {
+      font-size: .84rem;
+      margin-bottom: 5px;
+      display: flex;
+      gap: 6px;
+    }
+    .card-row-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      min-width: 90px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+    .disease-highlight {
+      font-weight: 500;
+      color: var(--blue);
+    }
+    .card-explanation {
+      margin-top: 14px;
+      padding-top: 13px;
+      border-top: 1px solid var(--border);
+      font-size: .83rem;
+      color: var(--ink-soft);
+      font-style: italic;
+      line-height: 1.55;
+    }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer {
+      background: var(--amber-lt);
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: .85rem;
+      color: #78350f;
+      margin-top: 40px;
+    }
+    .disclaimer strong { font-weight: 600; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTION WRAPPERS ── */
+    .section { padding-top: 56px; }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <p class="hero-label">Computational Biology &bull; Drug Discovery</p>
+  <h1>Drug<em>Mapper</em></h1>
+  <p class="hero-desc">
+    A tiny EveryCure-style system that finds new uses for existing drugs
+    by following shared biological connections between them and diseases.
+  </p>
+  <div class="hero-pills">
+    <span class="pill">7 drugs</span>
+    <span class="pill">11 targets</span>
+    <span class="pill">14 diseases</span>
+    <span class="pill">scored matches</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- HOW IT WORKS -->
+  <section class="section">
+    <p class="section-title">How It Works</p>
+    <p class="section-sub">Three dictionaries. One matching engine. Surprisingly useful results.</p>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <p class="step-num">Step 1</p>
+        <h3>List the drugs</h3>
+        <p>Each drug has a known list of approved diseases. We store these in <code>drug_approved_uses</code> so the system knows what is already discovered.</p>
+      </div>
+      <div class="how-card">
+        <p class="step-num">Step 2</p>
+        <h3>Map biological targets</h3>
+        <p>Each drug affects molecular "switches" in the body called targets. <code>drug_targets</code> stores which switches each drug flips.</p>
+      </div>
+      <div class="how-card">
+        <p class="step-num">Step 3</p>
+        <h3>Link targets to diseases</h3>
+        <p>Scientists have found that certain targets play a role in certain diseases. <code>target_disease_links</code> stores these connections.</p>
+      </div>
+      <div class="how-card">
+        <p class="step-num">Step 4</p>
+        <h3>Follow the path</h3>
+        <p>The engine walks Drug &rarr; Target &rarr; Disease. Any disease found this way that the drug does not already treat is flagged as a candidate.</p>
+      </div>
+    </div>
+
+    <!-- Flow diagram -->
+    <div class="flow" style="margin-top:36px;">
+      <div class="flow-node drug">
+        <div class="node-label">Drug</div>
+        <div class="node-val">Metformin</div>
+      </div>
+      <div class="flow-arrow">&#8594;<span>affects</span></div>
+      <div class="flow-node target">
+        <div class="node-label">Target</div>
+        <div class="node-val">mTOR</div>
+      </div>
+      <div class="flow-arrow">&#8594;<span>linked to</span></div>
+      <div class="flow-node disease">
+        <div class="node-label">Disease</div>
+        <div class="node-val">Alzheimer's</div>
+      </div>
+      <div class="flow-arrow">&#8594;<span>candidate!</span></div>
+      <div class="flow-node" style="border-color:var(--accent);background:var(--accent);color:#fff;min-width:80px;">
+        <div class="node-label" style="color:rgba(255,255,255,.7)">Score</div>
+        <div class="node-val">+1</div>
+      </div>
+    </div>
+    <p style="font-size:.82rem;color:var(--ink-soft);margin-top:8px;">
+      If two targets both point to the same disease, the score becomes 2 — a stronger signal.
+    </p>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- THE DATA -->
+  <section>
+    <p class="section-title">The Data</p>
+    <p class="section-sub">All three dictionaries, displayed as readable tables. Click a tab to explore.</p>
+
+    <div class="data-tabs">
+      <button class="tab-btn active" onclick="showTab('drugs')">Drugs &amp; Uses</button>
+      <button class="tab-btn"        onclick="showTab('targets')">Drug Targets</button>
+      <button class="tab-btn"        onclick="showTab('links')">Target &rarr; Disease</button>
+    </div>
+
+    <div id="tab-drugs" class="tab-panel active">
+      <table>
+        <thead><tr><th>Drug</th><th>Approved uses</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Metformin</strong></td><td><span class="tag tag-green">Type 2 Diabetes</span></td></tr>
+          <tr><td><strong>Aspirin</strong></td><td><span class="tag tag-green">Pain</span><span class="tag tag-green">Fever</span><span class="tag tag-green">Heart Attack Prevention</span></td></tr>
+          <tr><td><strong>Ibuprofen</strong></td><td><span class="tag tag-green">Pain</span><span class="tag tag-green">Inflammation</span><span class="tag tag-green">Fever</span></td></tr>
+          <tr><td><strong>Rapamycin</strong></td><td><span class="tag tag-green">Organ Transplant Rejection</span></td></tr>
+          <tr><td><strong>Doxycycline</strong></td><td><span class="tag tag-green">Bacterial Infections</span><span class="tag tag-green">Acne</span></td></tr>
+          <tr><td><strong>Lithium</strong></td><td><span class="tag tag-green">Bipolar Disorder</span></td></tr>
+          <tr><td><strong>Simvastatin</strong></td><td><span class="tag tag-green">High Cholesterol</span><span class="tag tag-green">Heart Disease</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-targets" class="tab-panel">
+      <table>
+        <thead><tr><th>Drug</th><th>Biological targets it affects</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Metformin</strong></td><td><span class="tag tag-amber">AMPK</span><span class="tag tag-amber">mTOR</span><span class="tag tag-amber">Complex I</span></td></tr>
+          <tr><td><strong>Aspirin</strong></td><td><span class="tag tag-amber">COX-1</span><span class="tag tag-amber">COX-2</span><span class="tag tag-amber">NF-kB</span></td></tr>
+          <tr><td><strong>Ibuprofen</strong></td><td><span class="tag tag-amber">COX-1</span><span class="tag tag-amber">COX-2</span></td></tr>
+          <tr><td><strong>Rapamycin</strong></td><td><span class="tag tag-amber">mTOR</span><span class="tag tag-amber">FKBP12</span></td></tr>
+          <tr><td><strong>Doxycycline</strong></td><td><span class="tag tag-amber">MMP</span><span class="tag tag-amber">Ribosome 30S</span></td></tr>
+          <tr><td><strong>Lithium</strong></td><td><span class="tag tag-amber">GSK-3 Beta</span><span class="tag tag-amber">Inositol Pathway</span></td></tr>
+          <tr><td><strong>Simvastatin</strong></td><td><span class="tag tag-amber">HMG-CoA Reductase</span><span class="tag tag-amber">NF-kB</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-links" class="tab-panel">
+      <table>
+        <thead><tr><th>Biological target</th><th>Diseases it is linked to</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-amber">AMPK</span></td><td><span class="tag tag-blue">Cancer</span><span class="tag tag-blue">Aging</span><span class="tag tag-blue">Type 2 Diabetes</span></td></tr>
+          <tr><td><span class="tag tag-amber">mTOR</span></td><td><span class="tag tag-blue">Cancer</span><span class="tag tag-blue">Aging</span><span class="tag tag-blue">Alzheimers Disease</span></td></tr>
+          <tr><td><span class="tag tag-amber">Complex I</span></td><td><span class="tag tag-blue">Parkinsons Disease</span><span class="tag tag-blue">Cancer</span></td></tr>
+          <tr><td><span class="tag tag-amber">COX-1</span></td><td><span class="tag tag-blue">Colorectal Cancer</span><span class="tag tag-blue">Pain</span></td></tr>
+          <tr><td><span class="tag tag-amber">COX-2</span></td><td><span class="tag tag-blue">Colorectal Cancer</span><span class="tag tag-blue">Inflammation</span><span class="tag tag-blue">Alzheimers Disease</span></td></tr>
+          <tr><td><span class="tag tag-amber">NF-kB</span></td><td><span class="tag tag-blue">Cancer</span><span class="tag tag-blue">Inflammation</span><span class="tag tag-blue">Autoimmune Disease</span><span class="tag tag-blue">Heart Disease</span></td></tr>
+          <tr><td><span class="tag tag-amber">FKBP12</span></td><td><span class="tag tag-blue">Cancer</span></td></tr>
+          <tr><td><span class="tag tag-amber">MMP</span></td><td><span class="tag tag-blue">Cancer</span><span class="tag tag-blue">Multiple Sclerosis</span></td></tr>
+          <tr><td><span class="tag tag-amber">Ribosome 30S</span></td><td><span class="tag tag-blue">Bacterial Infections</span></td></tr>
+          <tr><td><span class="tag tag-amber">GSK-3 Beta</span></td><td><span class="tag tag-blue">Alzheimers Disease</span><span class="tag tag-blue">Cancer</span><span class="tag tag-blue">Type 2 Diabetes</span></td></tr>
+          <tr><td><span class="tag tag-amber">Inositol Pathway</span></td><td><span class="tag tag-blue">Bipolar Disorder</span><span class="tag tag-blue">Depression</span></td></tr>
+          <tr><td><span class="tag tag-amber">HMG-CoA Reductase</span></td><td><span class="tag tag-blue">Heart Disease</span><span class="tag tag-blue">Alzheimers Disease</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- RESULTS -->
+  <section>
+    <p class="section-title">Repurposing Candidates</p>
+    <p class="section-sub">Every potential new drug-disease match the system found. Filter by score to see the strongest signals first.</p>
+
+    <div class="filters">
+      <span class="filter-label">Score</span>
+      <button class="filter-btn active" onclick="filterCards('all', this)">All</button>
+      <button class="filter-btn" onclick="filterCards('3', this)">3 &mdash; Strong</button>
+      <button class="filter-btn" onclick="filterCards('2', this)">2 &mdash; Medium</button>
+      <button class="filter-btn" onclick="filterCards('1', this)">1 &mdash; Weak</button>
+    </div>
+
+    <div class="cards-grid" id="cards-grid">
+      <!-- Score 3 -->
+      <div class="match-card" data-score="3" style="animation-delay:.05s">
+        <div class="card-top">
+          <div class="drug-name">Metformin</div>
+          <span class="score-badge score-3">Score 3</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Type 2 Diabetes</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">AMPK</span><span class="tag tag-amber">mTOR</span><span class="tag tag-amber">Complex I</span></div>
+        <p class="card-explanation">Metformin may help treat Cancer because both are connected to AMPK, mTOR, and Complex I — three independent biological pathways, making this the strongest signal in the dataset.</p>
+      </div>
+
+      <!-- Score 2 -->
+      <div class="match-card" data-score="2" style="animation-delay:.10s">
+        <div class="card-top">
+          <div class="drug-name">Metformin</div>
+          <span class="score-badge score-2">Score 2</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Type 2 Diabetes</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Aging</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">AMPK</span><span class="tag tag-amber">mTOR</span></div>
+        <p class="card-explanation">Metformin may help treat Aging because both are connected to AMPK and mTOR. This is actively being tested in the TAME clinical trial.</p>
+      </div>
+
+      <div class="match-card" data-score="2" style="animation-delay:.15s">
+        <div class="card-top">
+          <div class="drug-name">Aspirin</div>
+          <span class="score-badge score-2">Score 2</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Fever, Heart Attack Prevention</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Colorectal Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">COX-1</span><span class="tag tag-amber">COX-2</span></div>
+        <p class="card-explanation">Aspirin may help treat Colorectal Cancer because both are connected to COX-1 and COX-2. Evidence for this is strong enough that some guidelines recommend low-dose aspirin for high-risk patients.</p>
+      </div>
+
+      <div class="match-card" data-score="2" style="animation-delay:.20s">
+        <div class="card-top">
+          <div class="drug-name">Aspirin</div>
+          <span class="score-badge score-2">Score 2</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Fever, Heart Attack Prevention</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Inflammation</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">COX-2</span><span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Aspirin may help treat Inflammation because both are connected to COX-2 and NF-kB.</p>
+      </div>
+
+      <div class="match-card" data-score="2" style="animation-delay:.25s">
+        <div class="card-top">
+          <div class="drug-name">Ibuprofen</div>
+          <span class="score-badge score-2">Score 2</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Inflammation, Fever</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Colorectal Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">COX-1</span><span class="tag tag-amber">COX-2</span></div>
+        <p class="card-explanation">Ibuprofen may help treat Colorectal Cancer because both are connected to COX-1 and COX-2, mirroring the Aspirin finding via the same pathway.</p>
+      </div>
+
+      <div class="match-card" data-score="2" style="animation-delay:.30s">
+        <div class="card-top">
+          <div class="drug-name">Rapamycin</div>
+          <span class="score-badge score-2">Score 2</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Organ Transplant Rejection</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">mTOR</span><span class="tag tag-amber">FKBP12</span></div>
+        <p class="card-explanation">Rapamycin may help treat Cancer because both are connected to mTOR and FKBP12. Rapamycin derivatives are already used in some cancer treatments.</p>
+      </div>
+
+      <!-- Score 1 -->
+      <div class="match-card" data-score="1" style="animation-delay:.35s">
+        <div class="card-top">
+          <div class="drug-name">Metformin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Type 2 Diabetes</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">mTOR</span></div>
+        <p class="card-explanation">Metformin may help treat Alzheimer's Disease because both are connected to mTOR.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.40s">
+        <div class="card-top">
+          <div class="drug-name">Metformin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Type 2 Diabetes</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Parkinson's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">Complex I</span></div>
+        <p class="card-explanation">Metformin may help treat Parkinson's Disease because both are connected to Complex I.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.45s">
+        <div class="card-top">
+          <div class="drug-name">Aspirin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Fever, Heart Attack Prevention</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">COX-2</span></div>
+        <p class="card-explanation">Aspirin may help treat Alzheimer's Disease because both are connected to COX-2.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.50s">
+        <div class="card-top">
+          <div class="drug-name">Aspirin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Fever, Heart Attack Prevention</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Aspirin may help treat Cancer because both are connected to NF-kB.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.55s">
+        <div class="card-top">
+          <div class="drug-name">Aspirin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Fever, Heart Attack Prevention</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Autoimmune Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Aspirin may help treat Autoimmune Disease because both are connected to NF-kB.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.60s">
+        <div class="card-top">
+          <div class="drug-name">Ibuprofen</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Pain, Inflammation, Fever</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">COX-2</span></div>
+        <p class="card-explanation">Ibuprofen may help treat Alzheimer's Disease because both are connected to COX-2.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.65s">
+        <div class="card-top">
+          <div class="drug-name">Rapamycin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Organ Transplant Rejection</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Aging</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">mTOR</span></div>
+        <p class="card-explanation">Rapamycin may help treat Aging because both are connected to mTOR. Rapamycin extends lifespan in animal studies.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.70s">
+        <div class="card-top">
+          <div class="drug-name">Rapamycin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Organ Transplant Rejection</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">mTOR</span></div>
+        <p class="card-explanation">Rapamycin may help treat Alzheimer's Disease because both are connected to mTOR.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.75s">
+        <div class="card-top">
+          <div class="drug-name">Doxycycline</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Bacterial Infections, Acne</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">MMP</span></div>
+        <p class="card-explanation">Doxycycline may help treat Cancer because both are connected to MMP.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.80s">
+        <div class="card-top">
+          <div class="drug-name">Doxycycline</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Bacterial Infections, Acne</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Multiple Sclerosis</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">MMP</span></div>
+        <p class="card-explanation">Doxycycline may help treat Multiple Sclerosis because both are connected to MMP.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.85s">
+        <div class="card-top">
+          <div class="drug-name">Lithium</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Bipolar Disorder</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">GSK-3 Beta</span></div>
+        <p class="card-explanation">Lithium may help treat Alzheimer's Disease because both are connected to GSK-3 Beta. This is one of the most actively studied repurposing candidates.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.90s">
+        <div class="card-top">
+          <div class="drug-name">Lithium</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> Bipolar Disorder</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Depression</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">Inositol Pathway</span></div>
+        <p class="card-explanation">Lithium may help treat Depression because both are connected to the Inositol Pathway.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:.95s">
+        <div class="card-top">
+          <div class="drug-name">Simvastatin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> High Cholesterol, Heart Disease</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Alzheimer's Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">HMG-CoA Reductase</span></div>
+        <p class="card-explanation">Simvastatin may help treat Alzheimer's Disease because both are connected to HMG-CoA Reductase. Cholesterol metabolism is increasingly linked to Alzheimer's risk.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:1.0s">
+        <div class="card-top">
+          <div class="drug-name">Simvastatin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> High Cholesterol, Heart Disease</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Cancer</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Simvastatin may help treat Cancer because both are connected to NF-kB.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:1.05s">
+        <div class="card-top">
+          <div class="drug-name">Simvastatin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> High Cholesterol, Heart Disease</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Inflammation</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Simvastatin may help treat Inflammation because both are connected to NF-kB.</p>
+      </div>
+
+      <div class="match-card" data-score="1" style="animation-delay:1.1s">
+        <div class="card-top">
+          <div class="drug-name">Simvastatin</div>
+          <span class="score-badge score-1">Score 1</span>
+        </div>
+        <div class="card-row"><span class="card-row-label">Used for</span> High Cholesterol, Heart Disease</div>
+        <div class="card-row"><span class="card-row-label">May treat</span> <span class="disease-highlight">Autoimmune Disease</span></div>
+        <div class="card-row"><span class="card-row-label">Via targets</span> <span class="tag tag-amber">NF-kB</span></div>
+        <p class="card-explanation">Simvastatin may help treat Autoimmune Disease because both are connected to NF-kB.</p>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Important note:</strong> These matches are computational hints based on shared biological targets, not medical advice. Every candidate requires laboratory testing and clinical trials before it can be considered a real treatment. Real drug repurposing projects like EveryCure combine this kind of data analysis with extensive scientific validation.
+    </div>
+  </section>
+
+</div><!-- /page -->
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function filterCards(score, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.match-card').forEach(card => {
+      if (score === 'all' || card.dataset.score === score) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // Animate how-cards on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.how-card').forEach(c => observer.observe(c));
+</script>
+</body>
+</html>
